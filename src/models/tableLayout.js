@@ -25,7 +25,7 @@ const sectionSchema = new mongoose.Schema(
     {
         id : { type : String , required : true },
         name : { type : String , required : true , trim : true , maxlength : 30 },
-        tablesId : { type : [String] , default : [] },
+        tableIds : { type : [String] , default : [] },
         captainId : { type : String , default : null }
     },
     { _id : false }
