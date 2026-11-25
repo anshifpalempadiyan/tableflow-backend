@@ -38,7 +38,7 @@ const layoutCreation = async (req, res) => {
         }
 
         const newLayout = await TableLayout.create({ userId, rows, columns, tables, setupStep: 1 })
-        return res.status(201).json({ status: true, msg: "Floor layout created ", newLayout })
+        return res.status(201).json({ status: true, msg: "Floor layout created ", data: newLayout })
 
 
     } catch (error) {

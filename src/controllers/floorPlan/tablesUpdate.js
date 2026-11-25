@@ -6,6 +6,7 @@ const tablesUpdate = async ( req , res ) => {
     try {
         
         const items = req.body.tables
+        console.log(req.body.tables)
 
         if ( !Array.isArray(items) || !items.length ) {
             return res.status(400).json({ status: false, msg: "tables must be a non-empty list" })

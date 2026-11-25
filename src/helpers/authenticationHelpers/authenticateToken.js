@@ -1,8 +1,7 @@
-import jwt, { decode } from 'jsonwebtoken'
-import RefreshToken from '../../models/refreshToken.js';
+import jwt from 'jsonwebtoken'
 
 
-const authenticateToken = async (req, res, next) => {
+const authenticateToken = (req, res, next) => {
 
   const authHeader = req.headers['authorization']
   let token = authHeader && authHeader.split(' ')[1]
@@ -16,22 +15,14 @@ const authenticateToken = async (req, res, next) => {
   if (!token) {
     return res.sendStatus(401)
   }
-  // const refreshTokenData = await RefreshToken.findOne({ refreshToken : token })
-  // if ( refreshTokenData ) {
-    jwt.verify(token, process.env.ACCESS_TOKEN_SECRET, (err, decoded) => {
+
+  jwt.verify(token, process.env.ACCESS_TOKEN_SECRET, (err, decoded) => {
     if (err) {
       return res.sendStatus(403)
     }
     req.user = decoded
     next()
   })
-  // } else {
-  //   return res.sendStatus(403)
-  // }
-
-  
-
-
 
 }
 

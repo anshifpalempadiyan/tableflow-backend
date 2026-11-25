@@ -12,7 +12,7 @@ const floorPlanGet = async (req, res) => {
             return res.status(404).json({ status: false, msg: "Layout not found" })
         }
 
-        return res.status(200).json({ status: true, msg: "Welcome", findUser })
+        return res.status(200).json({ status: true, msg: "Welcome", data : findUser })
 
     } catch (error) {
 
