@@ -42,7 +42,6 @@ const tableSettingsUpdate = async (req , res) => {
 
         }
 
-        console.log("........................................................")
         
         if (mergeRules !== undefined) {
             if (!mergeRules || typeof mergeRules !== 'object' || Array.isArray(mergeRules)) {

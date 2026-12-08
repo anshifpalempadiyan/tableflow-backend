@@ -22,7 +22,7 @@ const arrangementSchema = makeChairsSchema(120)     // outer chairs of a block
 const bookedTableSchema = new mongoose.Schema(
     {
         tableId: { type: String, required: true },
-        tempChairsSchema: { type: tempChairsSchema, default: () => ({})}
+        tempChairs: { type: tempChairsSchema, default: () => ({})}
     },
     {_id: false}
 )

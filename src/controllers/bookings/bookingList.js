@@ -1,5 +1,7 @@
+import TableLayout from "../../models/tableLayout.js"
 import Booking, { BOOKING_STATUS } from "../../models/booking.js"
 import { parseZonedDate, MINUTE_MS } from "../../helpers/bookingHelpers/time.js"
+import { decorateBooking } from "../../helpers/bookingHelpers/merge.js"
 
 
 const MAX_WINDOW_DAYS = 31
@@ -50,8 +52,13 @@ const bookingList = async (req, res) => {
 
         const found = await Booking.find(query).sort({ startAt: 1 }).limit(MAX_RESULTS).lean()
 
+        const layout = await TableLayout.findOne({ userId })
+        if (!layout) {
+            return res.status(404).json({ status: false, msg: "Layout not found" })
+        }
+
         const bookings = found.map((b) => ({
-            ...b,
+            ...decorateBooking(b, layout),
             overstaying: b.status === 'arrived' && b.endAt.getTime() < now.getTime()
         }))
 

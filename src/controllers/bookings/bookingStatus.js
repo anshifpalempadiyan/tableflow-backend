@@ -1,5 +1,7 @@
 import mongoose from "mongoose"
+import TableLayout from "../../models/tableLayout.js"
 import Booking, { BOOKING_STATUS } from "../../models/booking.js"
+import { decorateBooking } from "../../helpers/bookingHelpers/merge.js"
 
 // booked -> arrived -> completed, and a booking can be cancelled until it is completed
 
@@ -42,7 +44,12 @@ const bookingStatus = async (req, res) => {
         if (status === 'completed' || status === 'cancelled') booking.endedAt = now
         await booking.save()
 
-        return res.status(200).json({ status: true, msg: `Booking ${status}`, booking })
+        const layout = await TableLayout.findOne({ userId })
+        if (!layout) {
+            return res.status(404).json({ status: false, msg: "Layout not found" })
+        }
+
+        return res.status(200).json({ status: true, msg: `Booking ${status}`, booking: decorateBooking(booking, layout) })
 
     } catch (error) {
 

@@ -89,11 +89,23 @@ export const conflictMessage = (conflicts) => {
 }
 
 // a warning, not an error: the party is bigger than the seats of its separate tables
-export const capacityWarning = (partySize, tableIds, layout) => {
+// export const capacityWarning = (partySize, tableIds, layout) => {
 
-    if (!tableIds.length) return null
-    const seatOf = new Map(layout.tables.map((t) => [t.id, t.seats]))
-    const seats = tableIds.reduce((sum, id) => sum + (seatOf.get(id) || 0), 0)
-    return partySize > seats ? `Party of ${partySize} has only ${seats} seats on the selected tables` : null
+//     if (!tableIds.length) return null
+//     const seatOf = new Map(layout.tables.map((t) => [t.id, t.seats]))
+//     const seats = tableIds.reduce((sum, id) => sum + (seatOf.get(id) || 0), 0)
+//     return partySize > seats ? `Party of ${partySize} has only ${seats} seats on the selected tables` : null
     
+// }
+
+// the time a booking needs its tables for. An arrived booking is seated now,
+// so it needs tables from now until its planned end (at least 15 more minutes)
+export const holdWindow = (booking, now) => {
+    if (booking.status === 'arrived') {
+        return {
+            start: now,
+            end: new Date(Math.max(booking.endAt.getTime(), now.getTime() + 15 * MINUTE_MS))
+        }
+    }
+    return { start: booking.startAt, end: booking.endAt }
 }

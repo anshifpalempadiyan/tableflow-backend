@@ -2,8 +2,9 @@ import TableLayout from "../../models/tableLayout.js"
 import Booking from "../../models/booking.js"
 import { parseZonedDate, addMinutes, MINUTE_MS } from "../../helpers/bookingHelpers/time.js"
 import { cleanHeadName, cleanPhone, cleanPartySize, cleanNotes, cleanDuration } from "../../helpers/bookingHelpers/fields.js"
-import { findBusy, describeConflicts, conflictMessage, capacityWarning } from "../../helpers/bookingHelpers/availability.js"
-
+// import { findBusy, describeConflicts, conflictMessage, capacityWarning } from "../../helpers/bookingHelpers/availability.js"
+import { findBusy, describeConflicts, conflictMessage } from "../../helpers/bookingHelpers/availability.js"
+import { capacityWarningForBooking, decorateBooking } from "../../helpers/bookingHelpers/merge.js"
 
 const LATE_ENTRY_MINUTES = 30      // a booking may start up to 30 minutes in the past (late entry)
 const MAX_DAYS_AHEAD = 366
@@ -109,12 +110,12 @@ const bookingCreate = async (req, res) => {
             tables: tableIds.map((tableId) => ({ tableId }))
         })
 
-        const warning = capacityWarning(partySize, tableIds, layout)
+        const warning = capacityWarningForBooking(booking, layout)
 
         return res.status(201).json({
             status: true,
             msg: "Booking created",
-            booking,
+            booking: decorateBooking(booking, layout),
             warnings: warning ? [warning] : []
         })
 

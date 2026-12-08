@@ -3,8 +3,9 @@ import TableLayout from "../../models/tableLayout.js"
 import Booking, { ACTIVE_STATUS } from "../../models/booking.js"
 import { parseZonedDate, addMinutes, MINUTE_MS } from "../../helpers/bookingHelpers/time.js"
 import { cleanHeadName, cleanPhone, cleanPartySize, cleanNotes, cleanDuration } from "../../helpers/bookingHelpers/fields.js"
-import { findBusy, bookingTableIds, describeConflicts, conflictMessage, capacityWarning } from "../../helpers/bookingHelpers/availability.js"
-
+// import { findBusy, bookingTableIds, describeConflicts, conflictMessage, capacityWarning } from "../../helpers/bookingHelpers/availability.js"
+import { findBusy, bookingTableIds, describeConflicts, conflictMessage } from "../../helpers/bookingHelpers/availability.js"
+import { capacityWarningForBooking, decorateBooking } from "../../helpers/bookingHelpers/merge.js"
 
 const LATE_ENTRY_MINUTES = 30
 const MAX_DAYS_AHEAD = 366
@@ -126,12 +127,13 @@ const bookingUpdate = async (req, res) => {
         }
         await booking.save()
 
-        const warning = capacityWarning(booking.partySize, (booking.tables || []).map((t) => t.tableId), layout)
+        // const warning = capacityWarning(booking.partySize, (booking.tables || []).map((t) => t.tableId), layout)
+        const warning = capacityWarningForBooking(booking, layout)
 
         return res.status(200).json({
             status: true,
             msg: "Booking updated",
-            booking,
+            booking: decorateBooking(booking, layout),
             warnings: warning ? [warning] : []
         })
 
