@@ -1,5 +1,8 @@
-import removeTablesFromSections from '../../helpers/floorHelpers/removeTablesFromSections.js'
 import TableLayout from '../../models/tableLayout.js'
+import removeTablesFromSections from '../../helpers/floorHelpers/removeTablesFromSections.js'
+import { spreadChairs } from "../../helpers/floorHelpers/chairs.js"
+import { activeBookingsUsing, describeUse, useBlockMessage } from "../../helpers/bookingHelpers/tableUse.js"
+
 
 
 
@@ -11,7 +14,6 @@ const layoutEdit = async (req, res) => {
         const rows = Number(req.body.rows)
         const columns = Number(req.body.columns)
         const userId = String(req.user.id)
-        // const seats = req.body.seats === undefined ? 4 : Number(req.body.seats)
 
         let seats
         if (req.body.seats !== undefined) {
@@ -28,12 +30,8 @@ const layoutEdit = async (req, res) => {
             return res.status(400).json({ status: false, msg: "Rows and columns must be whole numbers from 1 to 20" })
         }
 
-        // if (!Number.isInteger(seats) || seats < 1 || seats > 20) {
-        //     return res.status(400).json({ status: false, msg: "Seats must be a whole number from 1 to 20" })
-        // }
 
         const layout = await TableLayout.findOne({ userId })
-
         if (!layout) {
             return res.status(404).json({ status: false, msg: "Layout not found" })
         }
@@ -43,6 +41,15 @@ const layoutEdit = async (req, res) => {
         }
 
         const removed = layout.tables.filter((t) => t.row >= rows || t.column >= columns)
+
+        // a table with a booking that has not ended yet cannot be removed. This cannot be confirmed away
+        if (removed.length) {
+            const use = await activeBookingsUsing({ userId, tableIds: removed.map((t) => t.id) })
+            if (use.size) {
+                const tables = describeUse(use, layout)
+                return res.status(409).json({ status: false, blocked: true, msg: useBlockMessage('remove', tables), tables })
+            }
+        }
 
         if (removed.length && req.body.confirm !== true) {
 
@@ -78,6 +85,10 @@ const layoutEdit = async (req, res) => {
 
                     const table = { id, name, row: r, column: c }
                     if ( seats !== undefined ) table.seats = seats
+                    // once the chairs are arranged, new tables get chairs too (4 seats when not told)
+                    if (layout.dashboardReady) {
+                        table.chairs = spreadChairs(seats ?? 4, layout.chairPattern || 'horizontal')
+                    }
                     newTables.push( table )
                 }
 

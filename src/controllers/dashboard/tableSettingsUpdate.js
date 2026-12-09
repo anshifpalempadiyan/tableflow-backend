@@ -1,5 +1,7 @@
-import { chairTotal, cleanChairs } from "../../helpers/floorHelpers/chairs.js"
 import TableLayout from "../../models/tableLayout.js"
+import { chairTotal, cleanChairs } from "../../helpers/floorHelpers/chairs.js"
+import { resetMergeArrangements, resetNotice } from "../../helpers/bookingHelpers/tableUse.js"
+
 
 
 
@@ -8,12 +10,13 @@ const tableSettingsUpdate = async (req , res) => {
         
         const { tableId } = req.params 
         const { chairs, mergeRules } = req.body 
+        const userId = String(req.user.id)
 
         if (chairs === undefined && mergeRules === undefined ) {
             return res.status(400).json({ status: false, msg: "Nothing to change" })
         }
 
-        const layout = await TableLayout.findOne({ userId: String(req.user.id)})
+        const layout = await TableLayout.findOne({ userId })
         if (!layout) {
             return res.status(404).json({ status: false, msg: "Layout not found" })
         }
@@ -23,7 +26,6 @@ const tableSettingsUpdate = async (req , res) => {
         }
 
         const table = layout.tables.find((t) => t.id === tableId)
-
         if (!table) {
             return res.status(404).json({ status: false, msg: `Table ${tableId} not found` })
         }
@@ -64,7 +66,14 @@ const tableSettingsUpdate = async (req , res) => {
 
         await layout.save()
 
-        return res.status(200).json({ status: true, msg: "Table updated", layout })
+        // new chairs on this table: a custom arrangement of a merged block that contains it no longer fits
+        const notices = []
+        if (chairs !== undefined) {
+            const reset = await resetMergeArrangements(userId, [tableId])
+            if (reset) notices.push(resetNotice(reset))
+        }
+
+        return res.status(200).json({ status: true, msg: "Table updated", layout, notices })
 
     } catch (error) {
 

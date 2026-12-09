@@ -1,19 +1,21 @@
-import removeTablesFromSections from "../../helpers/floorHelpers/removeTablesFromSections.js"
 import TableLayout from "../../models/tableLayout.js"
+import removeTablesFromSections from "../../helpers/floorHelpers/removeTablesFromSections.js"
+import { spreadChairs } from "../../helpers/floorHelpers/chairs.js"
+import { activeBookingsUsing, describeUse, useBlockMessage, resetMergeArrangements, resetNotice } from "../../helpers/bookingHelpers/tableUse.js"
+
 
 const tablesUpdate = async ( req , res ) => {
 
     try {
-        
+
+        const userId = String(req.user.id)
         const items = req.body.tables
-        console.log(req.body.tables)
 
         if ( !Array.isArray(items) || !items.length ) {
             return res.status(400).json({ status: false, msg: "tables must be a non-empty list" })
         }
 
-        const layout = await TableLayout.findOne({ userId : String(req.user.id)})
-
+        const layout = await TableLayout.findOne({ userId })
         if ( !layout ) {
             return res.status(404).json({ status: false, msg: "Layout not found" })
         }
@@ -73,12 +75,33 @@ const tablesUpdate = async ( req , res ) => {
             return res.status(409).json({ status: false, msg: "Two tables would end up with the same name" })
         }
 
+        // a table with a booking that has not ended yet cannot be disabled
+        const toDisable = changes
+            .filter((c) => c.disabled === true && !byId.get(c.id).disabled)
+            .map((c) => c.id)
+
+        if (toDisable.length) {
+            const use = await activeBookingsUsing({ userId, tableIds: toDisable })
+            if (use.size) {
+                const tables = describeUse(use, layout)
+                return res.status(409).json({ status: false, blocked: true, msg: useBlockMessage('disable', tables), tables })
+            }
+        }
+
         const newlyDisabled = []
+        const seatsChanged = []
         
         for ( const c of changes ) {
             const table = byId.get(c.id)
             if (c.name !== undefined) table.name = c.name
-            if (c.seats !== undefined) table.seats = c.seats
+            if (c.seats !== undefined && c.seats !== table.seats) {
+                table.seats = c.seats
+                seatsChanged.push(c.id)
+                // the chairs follow the seats (any chairs the owner arranged by hand for this table are reset)
+                if (layout.dashboardReady) {
+                    table.chairs = spreadChairs(table.seats, layout.chairPattern || 'horizontal')
+                }
+            }
             if (c.disabled !== undefined) {
                 if ( c.disabled && !table.disabled ) newlyDisabled.push(c.id)
                 table.disabled = c.disabled
@@ -86,6 +109,11 @@ const tablesUpdate = async ( req , res ) => {
         }
         const notices = newlyDisabled.length ? removeTablesFromSections(layout , newlyDisabled) : []
         await layout.save()
+
+        if (seatsChanged.length) {
+            const reset = await resetMergeArrangements(userId, seatsChanged)
+            if (reset) notices.push(resetNotice(reset))
+        }
 
         return res.status(200).json({ status: true, msg: "Tables updated", layout, notices })
 
